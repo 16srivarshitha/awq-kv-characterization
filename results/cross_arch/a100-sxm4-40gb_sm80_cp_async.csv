@@ -1,7 +1,0 @@
-gpu,sm_arch,mode,splits,num_stages,regs,ldgsts_ops,bar_ops,graph_us
-NVIDIA A100-SXM4-40GB,sm_80,fp16,64,1,-1,0,0,45.79
-NVIDIA A100-SXM4-40GB,sm_80,fp16,64,2,-1,0,0,44.04
-NVIDIA A100-SXM4-40GB,sm_80,fp16,64,3,-1,0,0,43.96
-NVIDIA A100-SXM4-40GB,sm_80,int8,64,1,-1,0,0,47.49
-NVIDIA A100-SXM4-40GB,sm_80,int8,64,2,-1,0,0,61.05
-NVIDIA A100-SXM4-40GB,sm_80,int8,64,3,-1,0,0,61.11

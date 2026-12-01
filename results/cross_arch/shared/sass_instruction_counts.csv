@@ -1,0 +1,7 @@
+arch,variant,regs_per_thread,LDG_count,LDGSTS_count,BAR_SYNC_count
+sm_100,cp_async,128,7,4,0
+sm_100,orig,96,9,0,0
+sm_100,reg_prefetch,123,12,0,0
+sm_90,cp_async,127,7,4,0
+sm_90,orig,96,9,0,0
+sm_90,reg_prefetch,121,12,0,0

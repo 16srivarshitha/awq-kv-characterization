@@ -1,7 +1,0 @@
-gpu,sm_arch,mode,splits,num_stages,regs,ldgsts_ops,bar_ops,graph_us
-NVIDIA L4,sm_89,fp16,32,1,-1,0,0,37.13
-NVIDIA L4,sm_89,fp16,32,2,-1,0,0,37.01
-NVIDIA L4,sm_89,fp16,32,3,-1,0,0,36.75
-NVIDIA L4,sm_89,int8,64,1,-1,0,0,45.36
-NVIDIA L4,sm_89,int8,64,2,-1,0,0,45.04
-NVIDIA L4,sm_89,int8,64,3,-1,0,0,45.17

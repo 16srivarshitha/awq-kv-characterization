@@ -1,0 +1,9 @@
+gpu,driver,cuda,gfx_clk,mem_clk,clocks_locked,modal_image_id,batch,seq_len,splits,kernel,median_us,p10_us,p90_us
+NVIDIA H100 80GB HBM3,620.70.06,13.2,345,2619,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,1,8192,64,padded_tc,25.82,25.5,26.12
+NVIDIA H100 80GB HBM3,620.70.06,13.2,345,2619,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,1,8192,64,simt_fp16,33.41,33.02,33.82
+NVIDIA H100 80GB HBM3,620.70.06,13.2,345,2619,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,1,8192,64,triton_int8,36.9,36.69,37.18
+NVIDIA H100 80GB HBM3,620.70.06,13.2,345,2619,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,1,8192,64,cuda_dp4a,39.84,39.68,40.13
+NVIDIA H100 80GB HBM3,620.70.06,13.2,345,2619,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,32,8192,2,padded_tc,348.1,347.17,349.32
+NVIDIA H100 80GB HBM3,620.70.06,13.2,345,2619,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,32,8192,2,simt_fp16,700.26,698.9,702.11
+NVIDIA H100 80GB HBM3,620.70.06,13.2,345,2619,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,32,8192,2,triton_int8,790.43,789.12,791.72
+NVIDIA H100 80GB HBM3,620.70.06,13.2,345,2619,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,32,8192,2,cuda_dp4a,1157.5,1156.02,1158.92

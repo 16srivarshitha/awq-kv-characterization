@@ -1,0 +1,16 @@
+exp,batch,splits,variant,us
+split_sweep_r5,32,8,2048,347.93
+split_sweep_r5,32,16,4096,355.15
+split_sweep_r5,32,32,8192,358.01
+split_sweep_r5,32,64,16384,342.87
+split_sweep_r5,1,64,512,48.73
+split_sweep_r5,1,128,1024,39.24
+split_sweep_r5,1,256,2048,45.98
+pipelined,1,64,orig_dp4a,48.81
+pipelined,1,64,reg_prefetch,29.6
+pipelined,1,64,cp_async_3stg,32.97
+pipelined,1,64,cp_async_4stg,33.05
+pipelined,32,8,orig_dp4a,348.66
+pipelined,32,8,reg_prefetch,223.22
+pipelined,32,8,cp_async_3stg,238.42
+pipelined,32,8,cp_async_4stg,242.34

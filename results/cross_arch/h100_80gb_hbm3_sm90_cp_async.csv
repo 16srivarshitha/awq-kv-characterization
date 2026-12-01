@@ -1,7 +1,0 @@
-gpu,sm_arch,mode,splits,num_stages,regs,ldgsts_ops,bar_ops,graph_us
-NVIDIA H100 80GB HBM3,sm_90,fp16,64,1,-1,0,0,26.37
-NVIDIA H100 80GB HBM3,sm_90,fp16,64,2,-1,0,0,26.05
-NVIDIA H100 80GB HBM3,sm_90,fp16,64,3,-1,0,0,25.94
-NVIDIA H100 80GB HBM3,sm_90,int8,64,1,-1,0,0,31.4
-NVIDIA H100 80GB HBM3,sm_90,int8,64,2,-1,0,0,31.43
-NVIDIA H100 80GB HBM3,sm_90,int8,64,3,-1,0,0,31.36

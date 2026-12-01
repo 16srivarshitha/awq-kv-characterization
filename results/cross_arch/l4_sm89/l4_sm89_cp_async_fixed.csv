@@ -1,0 +1,10 @@
+gpu,sm_arch,mode,splits,num_stages,regs,ldgsts_ops,bar_ops,stage1_us
+NVIDIA L4,sm_89,padded_tc,64,1,78,0,8,22.65
+NVIDIA L4,sm_89,padded_tc,64,2,64,16,7,22.27
+NVIDIA L4,sm_89,padded_tc,64,3,72,24,7,23.7
+NVIDIA L4,sm_89,fp16_simt,64,1,168,0,0,26.46
+NVIDIA L4,sm_89,fp16_simt,64,2,168,0,0,26.5
+NVIDIA L4,sm_89,fp16_simt,64,3,168,0,0,26.5
+NVIDIA L4,sm_89,int8_simt,64,1,168,0,23,39.09
+NVIDIA L4,sm_89,int8_simt,64,2,168,0,23,39.24
+NVIDIA L4,sm_89,int8_simt,64,3,168,0,23,39.19

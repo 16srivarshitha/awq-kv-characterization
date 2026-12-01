@@ -1,0 +1,11 @@
+gpu,sm_arch,batch,splits,rung,us
+NVIDIA B200,sm_100,1,64,r1_load_only,15.88
+NVIDIA B200,sm_100,1,64,r2_load_unpack_v,19.1
+NVIDIA B200,sm_100,1,64,r3_dp4a_qk,39.3
+NVIDIA B200,sm_100,1,64,r4_online_softmax,41.24
+NVIDIA B200,sm_100,1,64,r5_full_dp4a_attn,55.71
+NVIDIA B200,sm_100,32,8,r1_load_only,128.74
+NVIDIA B200,sm_100,32,8,r2_load_unpack_v,147.86
+NVIDIA B200,sm_100,32,8,r3_dp4a_qk,285.09
+NVIDIA B200,sm_100,32,8,r4_online_softmax,317.93
+NVIDIA B200,sm_100,32,8,r5_full_dp4a_attn,351.61

@@ -1,0 +1,12 @@
+gpu,batch,splits,n_bufs,kernel,cold_us
+NVIDIA H100 80GB HBM3,1,64,5,flashinfer_fp16,21.0
+NVIDIA H100 80GB HBM3,1,64,5,pytorch_sdpa_fp16,18.74
+NVIDIA H100 80GB HBM3,1,64,5,padded_tc_fp16,20.56
+NVIDIA H100 80GB HBM3,1,64,5,triton_simt_fp16,34.41
+NVIDIA H100 80GB HBM3,1,64,5,triton_nohad_int8,37.38
+NVIDIA H100 80GB HBM3,1,64,5,cuda_dp4a_uint4,48.79
+NVIDIA H100 80GB HBM3,4,16,4,pytorch_sdpa_fp16,51.14
+NVIDIA H100 80GB HBM3,4,16,4,padded_tc_fp16,50.83
+NVIDIA H100 80GB HBM3,4,16,4,triton_simt_fp16,92.88
+NVIDIA H100 80GB HBM3,4,16,4,triton_nohad_int8,104.76
+NVIDIA H100 80GB HBM3,4,16,4,cuda_dp4a_uint4,151.66

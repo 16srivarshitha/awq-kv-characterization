@@ -1,0 +1,11 @@
+gpu,sm_arch,batch,splits,rung,us
+NVIDIA H100 80GB HBM3,sm_90,1,64,r1_load_only,12.43
+NVIDIA H100 80GB HBM3,sm_90,1,64,r2_load_unpack_v,18.07
+NVIDIA H100 80GB HBM3,sm_90,1,64,r3_dp4a_qk,22.68
+NVIDIA H100 80GB HBM3,sm_90,1,64,r4_online_softmax,34.79
+NVIDIA H100 80GB HBM3,sm_90,1,64,r5_full_dp4a_attn,49.15
+NVIDIA H100 80GB HBM3,sm_90,32,8,r1_load_only,181.21
+NVIDIA H100 80GB HBM3,sm_90,32,8,r2_load_unpack_v,204.29
+NVIDIA H100 80GB HBM3,sm_90,32,8,r3_dp4a_qk,221.28
+NVIDIA H100 80GB HBM3,sm_90,32,8,r4_online_softmax,305.83
+NVIDIA H100 80GB HBM3,sm_90,32,8,r5_full_dp4a_attn,348.26

@@ -1,0 +1,77 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 50 (/usr/local/bin/python)
+==PROF== Profiling "ladder_r3_dp4a_qk": 0%....50%....100% - 4 passes
+==PROF== Profiling "dp4a_split_kv_stage1_kernel": 0%....50%....100% - 4 passes
+==PROF== Profiling "ladder_r3_dp4a_qk": 0%....50%....100% - 4 passes
+==PROF== Profiling "dp4a_split_kv_stage1_kernel": 0%....50%....100% - 4 passes
+==PROF== Disconnected from process 50
+[50] python@127.0.0.1
+  ladder_r3_dp4a_qk(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    --------------------------------------------------------------- ----------- ------------
+    Metric Name                                                     Metric Unit Metric Value
+    --------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum.pct_of_peak_sustained_elapsed                        %        22.85
+    sm__issue_active.avg.pct_of_peak_sustained_active                         %         8.44
+    sm__warps_active.avg.pct_of_peak_sustained_active                         %        21.38
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct              %        89.42
+    smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct           %         0.10
+    smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct                 %         0.00
+    smsp__warp_issue_stalled_no_instruction_per_warp_active.pct               %         0.15
+    smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct             %         4.28
+    smsp__warp_issue_stalled_wait_per_warp_active.pct                         %         3.24
+    --------------------------------------------------------------- ----------- ------------
+
+  dp4a_split_kv_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, float *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    --------------------------------------------------------------- ----------- ------------
+    Metric Name                                                     Metric Unit Metric Value
+    --------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum.pct_of_peak_sustained_elapsed                        %        18.86
+    sm__issue_active.avg.pct_of_peak_sustained_active                         %        30.72
+    sm__warps_active.avg.pct_of_peak_sustained_active                         %        21.13
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct              %        71.27
+    smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct           %         0.28
+    smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct                 %         0.91
+    smsp__warp_issue_stalled_no_instruction_per_warp_active.pct               %         0.15
+    smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct             %         6.77
+    smsp__warp_issue_stalled_wait_per_warp_active.pct                         %         7.97
+    --------------------------------------------------------------- ----------- ------------
+
+  ladder_r3_dp4a_qk(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, int, int, int) (512, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    --------------------------------------------------------------- ----------- ------------
+    Metric Name                                                     Metric Unit Metric Value
+    --------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum.pct_of_peak_sustained_elapsed                        %         4.93
+    sm__issue_active.avg.pct_of_peak_sustained_active                         %         2.20
+    sm__warps_active.avg.pct_of_peak_sustained_active                         %         5.26
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct              %        88.32
+    smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct           %            0
+    smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct                 %            0
+    smsp__warp_issue_stalled_no_instruction_per_warp_active.pct               %         0.95
+    smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct             %         4.57
+    smsp__warp_issue_stalled_wait_per_warp_active.pct                         %         3.48
+    --------------------------------------------------------------- ----------- ------------
+
+  dp4a_split_kv_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, float *, float *, int, int, int) (512, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    --------------------------------------------------------------- ----------- ------------
+    Metric Name                                                     Metric Unit Metric Value
+    --------------------------------------------------------------- ----------- ------------
+    dram__bytes_read.sum.pct_of_peak_sustained_elapsed                        %         4.52
+    sm__issue_active.avg.pct_of_peak_sustained_active                         %         8.20
+    sm__warps_active.avg.pct_of_peak_sustained_active                         %         5.32
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct              %        72.62
+    smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct           %         0.00
+    smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct                 %         0.00
+    smsp__warp_issue_stalled_no_instruction_per_warp_active.pct               %         0.78
+    smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct             %         7.54
+    smsp__warp_issue_stalled_wait_per_warp_active.pct                         %         8.42
+    --------------------------------------------------------------- ----------- ------------
+
+

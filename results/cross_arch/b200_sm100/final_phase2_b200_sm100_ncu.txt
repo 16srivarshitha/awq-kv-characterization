@@ -1,0 +1,30 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 214 (/usr/local/bin/python)
+==PROF== Profiling "dp4a_split_kv_stage1_kernel": 0%....50%....100% - 1 pass
+==PROF== Profiling "dp4a_reg_prefetch_stage1_kernel": 0%....50%....100% - 1 pass
+==PROF== Disconnected from process 214
+[214] python@127.0.0.1
+  dp4a_split_kv_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, float *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    ------------------------------------------------------------ --------------- ------------
+    Metric Name                                                      Metric Unit Metric Value
+    ------------------------------------------------------------ --------------- ------------
+    launch__registers_per_thread                                 register/thread           96
+    sm__issue_active.avg.pct_of_peak_sustained_active                          %        29.93
+    sm__warps_active.avg.pct_of_peak_sustained_active                          %        21.12
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct               %        72.03
+    ------------------------------------------------------------ --------------- ------------
+
+  dp4a_reg_prefetch_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, float *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    ------------------------------------------------------------ --------------- ------------
+    Metric Name                                                      Metric Unit Metric Value
+    ------------------------------------------------------------ --------------- ------------
+    launch__registers_per_thread                                 register/thread          122
+    sm__issue_active.avg.pct_of_peak_sustained_active                          %        57.07
+    sm__warps_active.avg.pct_of_peak_sustained_active                          %        19.44
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct               %        27.00
+    ------------------------------------------------------------ --------------- ------------
+

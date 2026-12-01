@@ -1,0 +1,12 @@
+gpu,batch,splits,n_bufs,kernel,cold_us
+NVIDIA B200,1,64,9,flashinfer_fp16,21.25
+NVIDIA B200,1,64,9,pytorch_sdpa_fp16,12.0
+NVIDIA B200,1,64,9,padded_tc_fp16,18.06
+NVIDIA B200,1,64,9,triton_simt_fp16,33.89
+NVIDIA B200,1,64,9,triton_nohad_int8,47.27
+NVIDIA B200,1,64,9,cuda_dp4a_uint4,55.95
+NVIDIA B200,4,16,4,pytorch_sdpa_fp16,26.04
+NVIDIA B200,4,16,4,padded_tc_fp16,35.91
+NVIDIA B200,4,16,4,triton_simt_fp16,89.66
+NVIDIA B200,4,16,4,triton_nohad_int8,130.46
+NVIDIA B200,4,16,4,cuda_dp4a_uint4,168.39

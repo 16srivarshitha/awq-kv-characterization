@@ -1,0 +1,9 @@
+gpu,driver,cuda,gfx_clk,mem_clk,clocks_locked,modal_image_id,batch,seq_len,splits,kernel,median_us,p10_us,p90_us
+NVIDIA B200,620.70.06,13.2,120,3996,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,1,8192,64,padded_tc,27.87,26.78,28.58
+NVIDIA B200,620.70.06,13.2,120,3996,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,1,8192,64,simt_fp16,32.38,31.71,32.93
+NVIDIA B200,620.70.06,13.2,120,3996,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,1,8192,64,triton_int8,42.98,42.4,43.68
+NVIDIA B200,620.70.06,13.2,120,3996,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,1,8192,64,cuda_dp4a,42.59,41.66,42.98
+NVIDIA B200,620.70.06,13.2,120,3996,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,32,8192,2,padded_tc,234.66,232.83,235.89
+NVIDIA B200,620.70.06,13.2,120,3996,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,32,8192,2,simt_fp16,665.89,665.38,667.59
+NVIDIA B200,620.70.06,13.2,120,3996,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,32,8192,2,triton_int8,1010.46,1008.8,1012.45
+NVIDIA B200,620.70.06,13.2,120,3996,unlocked,im-qha8pfeXxHt9DeTi2AmRgE,32,8192,2,cuda_dp4a,1285.41,1282.88,1288.77

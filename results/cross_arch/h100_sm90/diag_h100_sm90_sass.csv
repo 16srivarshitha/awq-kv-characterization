@@ -1,0 +1,6 @@
+gpu,sm_arch,rung,idp,shfl,mufu_ex2,fp_alu,int_alu,ldg,bar_sync
+NVIDIA H100 80GB HBM3,sm_90,ladder_r4_softmax,12,21,6,30,103,9,0
+NVIDIA H100 80GB HBM3,sm_90,ladder_r3_dp4a_qk,36,27,0,12,114,15,0
+NVIDIA H100 80GB HBM3,sm_90,ladder_r2_load_unpack,0,0,0,4,73,4,0
+NVIDIA H100 80GB HBM3,sm_90,ladder_r1_load_only,0,0,0,0,126,15,0
+NVIDIA H100 80GB HBM3,sm_90,dp4a_split_kv_stage1_kernel,12,117,6,219,110,9,0

@@ -1,0 +1,7 @@
+arch,batch,seq_len,splits,variant,regs_per_thread,LDG,LDGSTS,BAR_SYNC,achieved_occupancy_pct,occupancy_limit_registers,stall_short_scoreboard,stall_wait,stall_barrier
+sm_90,1,8192,64,orig,96,9,0,0,5.96,20,78.55,77.10,0
+sm_90,1,8192,64,reg_prefetch,121,12,0,0,5.90,16,35.66,50.80,0
+sm_90,1,8192,64,cp_async,127,7,4,0,5.97,16,49.53,66.75,0
+sm_90,32,8192,2,orig,96,9,0,0,6.05,20,78.48,74.78,0
+sm_90,32,8192,2,reg_prefetch,121,12,0,0,6.00,16,34.99,47.29,0
+sm_90,32,8192,2,cp_async,127,7,4,0,6.01,16,49.35,64.77,0

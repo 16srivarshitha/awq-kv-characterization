@@ -1,0 +1,6 @@
+gpu,sm_arch,rung,idp,shfl,mufu_ex2,fp_alu,int_alu,ldg,bar_sync
+NVIDIA B200,sm_100,ladder_r4_softmax,12,21,6,30,94,9,0
+NVIDIA B200,sm_100,ladder_r3_dp4a_qk,36,27,0,12,85,15,0
+NVIDIA B200,sm_100,ladder_r2_load_unpack,0,0,0,16,101,28,0
+NVIDIA B200,sm_100,ladder_r1_load_only,0,0,0,0,160,21,0
+NVIDIA B200,sm_100,dp4a_split_kv_stage1_kernel,12,117,6,219,82,9,0

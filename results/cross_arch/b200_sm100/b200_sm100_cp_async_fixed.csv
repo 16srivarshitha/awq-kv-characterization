@@ -1,0 +1,10 @@
+gpu,sm_arch,mode,splits,num_stages,regs,ldgsts_ops,bar_ops,stage1_us
+NVIDIA B200,sm_100,padded_tc,64,1,96,0,8,10.27
+NVIDIA B200,sm_100,padded_tc,64,2,80,16,7,10.26
+NVIDIA B200,sm_100,padded_tc,64,3,71,24,7,10.27
+NVIDIA B200,sm_100,fp16_simt,64,1,182,0,0,16.41
+NVIDIA B200,sm_100,fp16_simt,64,2,182,0,0,16.4
+NVIDIA B200,sm_100,fp16_simt,64,3,182,0,0,16.41
+NVIDIA B200,sm_100,int8_simt,64,1,168,0,23,25.25
+NVIDIA B200,sm_100,int8_simt,64,2,168,0,23,24.6
+NVIDIA B200,sm_100,int8_simt,64,3,168,0,23,24.61

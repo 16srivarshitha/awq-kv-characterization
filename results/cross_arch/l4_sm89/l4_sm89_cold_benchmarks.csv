@@ -1,0 +1,24 @@
+gpu,sm_arch,sms,l2_mb,calib_bw_gbs,batch,seq_len,kernel,splits,read_us,write_read_us
+NVIDIA L4,sm_89,58,48.0,260.1,1,8192,cold_int8_loadonly,0,70.59,70.59
+NVIDIA L4,sm_89,58,48.0,260.1,1,8192,cold_padded_tc_fp16,64,138.01,138.01
+NVIDIA L4,sm_89,58,48.0,260.1,1,8192,cold_pytorch_sdpa,0,134.57,134.57
+NVIDIA L4,sm_89,58,48.0,260.1,1,8192,cold_triton_simt_fp16,64,138.51,138.51
+NVIDIA L4,sm_89,58,48.0,260.1,1,8192,cold_triton_nohad_int8,64,75.99,75.99
+NVIDIA L4,sm_89,58,48.0,260.1,1,8192,cold_cuda_dp4a_uint4,64,79.52,79.52
+NVIDIA L4,sm_89,58,48.0,260.1,4,8192,cold_int8_loadonly,0,277.99,277.99
+NVIDIA L4,sm_89,58,48.0,260.1,4,8192,cold_padded_tc_fp16,16,541.12,541.12
+NVIDIA L4,sm_89,58,48.0,260.1,4,8192,cold_pytorch_sdpa,0,518.78,518.78
+NVIDIA L4,sm_89,58,48.0,260.1,4,8192,cold_triton_simt_fp16,16,539.94,539.94
+NVIDIA L4,sm_89,58,48.0,260.1,4,8192,cold_triton_nohad_int8,16,277.96,277.96
+NVIDIA L4,sm_89,58,48.0,260.1,4,8192,cold_cuda_dp4a_uint4,16,285.96,285.96
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,int8_loadonly,0,2259.35,2259.35
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,pytorch_sdpa_fp16,0,4636.36,4636.36
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,padded_tc_fp16,2,4249.63,4249.63
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,triton_simt_fp16,2,4239.63,4239.63
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,cuda_dp4a_uint4,2,2195.56,2195.56
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,padded_tc_fp16,4,4228.44,4228.44
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,triton_simt_fp16,4,4245.57,4245.57
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,cuda_dp4a_uint4,4,2076.09,2076.09
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,padded_tc_fp16,8,4260.52,4260.52
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,triton_simt_fp16,8,4261.75,4261.75
+NVIDIA L4,sm_89,58,48.0,260.1,32,8192,cuda_dp4a_uint4,8,2093.91,2093.91
