@@ -11,7 +11,8 @@ while p != "/" and not os.path.exists(os.path.join(p, ".git")):
     p = os.path.dirname(p)
 repo_root = p
 if repo_root not in sys.path:
-    sys.path.insert(0, repo_root)from src.simt_attn import _simt_split_kv_stage1_kernel, _simt_split_kv_stage2_kernel
+    sys.path.insert(0, repo_root)
+    from src.simt_attn import _simt_split_kv_stage1_kernel, _simt_split_kv_stage2_kernel
 from src.scale_free_int8_attn import _scale_free_int8_split_stage1_kernel, _scale_free_int8_split_stage2_kernel
 from src.hadamard_utils import get_hadamard_matrix_128
 
