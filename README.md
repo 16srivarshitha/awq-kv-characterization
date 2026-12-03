@@ -1,74 +1,90 @@
-# Accelerating GQA Decode Attention on Turing (RTX 2080 Ti)
+# Unpadded SIMT and INT8 (`__dp4a`) Decode Attention for GQA Across GPU Architectures
 
-Characterization and kernel-level acceleration of Llama-3.2-3B-Instruct (GQA: `G=3`, `D=128`, 28 layers) decode attention on an RTX 2080 Ti (Turing, `sm_75`). Course project covering **Stage 1** (AWQ W4A16 roofline characterization) and **Stage 2** (unpadded SIMT & scale-free Hadamard INT8 Triton kernels). The serving-mode study (Stage 3) and end-to-end vLLM runtime integration are not started.
+Full report: [docs/final_report.md](docs/final_report.md)  
+Stage 1 (vLLM/AWQ roofline): [docs/results_full.md](docs/results_full.md)  
+Stage 2 (Turing SASS and compiler logs): [docs/stage2_findings.md](docs/stage2_findings.md)  
+Setup: [SETUP.md](SETUP.md)
 
-Setup and reproduction: [SETUP.md](SETUP.md). Stage 1 full tables: [docs/results_full.md](docs/results_full.md). Stage 2 compiler and kernel logs: [docs/stage2_findings.md](docs/stage2_findings.md).
+In grouped-query attention (GQA) decode, Llama-3.2-3B has `G=3` query heads per KV head, `D=128` and 28 layers. Tensor-core kernels such as Triton's `tl.dot` pad those 3 rows into a 16-row tile, so 81.2% of the tile rows are padding. This project builds unpadded 1-warp SIMT kernels (FP16 and INT8 with `__dp4a`) and measures when, and why, they beat tensor-core FP16 across six NVIDIA GPU models (`sm_75` to `sm_120`).
 
-## Stage 1: Where AWQ's Decode Speedup Erodes
+The starting point was Stage 1: on an RTX 2080 Ti, AWQ W4A16 gave only 1.39x decode speedup at context 8192 (the roofline predicted 2.30x), because attention took 12.08 ms of a 16.50 ms token and ran at 11-13% of the memory bus.
 
-- **Engine and kernels:** vLLM 0.31.0 (`MarlinLinearKernel` for W4A16 linears, `TRITON_ATTN` for attention; FlashAttention/FlashInfer do not support `sm_75`). FP16 KV cache, CUDA graphs on, prefix caching off.
-- **W4A16 model:** llm-compressor AWQ, 4-bit asymmetric weights, group size 128, `lm_head` in FP16 (2.2 GB vs 6.4 GB FP16).
-- **Hardware calibration:** Read bandwidth `588 GB/s` (95% of 616 GB/s spec); FP16 GEMM peak `54.1 TFLOP/s`. Ridge point ~92 tokens for FP16 weights and ~24 for W4A16 linears.
+## Short answer
 
-| ctx | batch | FP16 ms | W4A16 ms | measured | roofline-predicted |
-|---|---|---|---|---|---|
-| 128 | 1 | 12.07 | 5.69 | 2.12x | 2.83x |
-| 128 | 32 | 26.43 | 16.48 | 1.60x | 2.41x |
-| 2048 | 1 | 14.80 | 8.42 | 1.76x | 2.67x |
-| 4096 | 4 | 34.36 | 27.41 | 1.25x | 2.00x |
-| 8192 | 1 | 22.91 | 16.50 | 1.39x | 2.30x |
+In batched serving (`B=32`, `S=8192`), my register-prefetched INT8 `__dp4a` kernel is 1.53x faster than the best FP16 baseline on A100 (80GB PCIe) and 1.62x faster on H100, reaching 82-84% of the INT8 load-only floor. It loses on B200 (0.80x) and at `B=1` with a cold L2 cache on all three HBM GPUs. On the RTX 2080 Ti it is 7.97x faster than padded `tl.dot`, but that is the rescue of a slow baseline: against my own FP16 SIMT kernel the INT8 gain is 1.07x.
 
-Nsight Systems at `(8192, b=1)` showed `kernel_unified_attention` takes `12.08 ms` (70.3% of W4A16 GPU kernel time), moving data at only 11–13% of the 588 GB/s DRAM bus (`431 µs/layer` in vLLM, `289 µs/layer` in standalone padded split-KV `kv_attn.py`). Meanwhile, naive INT8 KV quantization yielded `0%` speedup (`289 µs -> 303 µs`) despite lowering the pure DRAM load floor (`kv_loadonly.py`) from `67 µs` to `40 µs`.
+![Phase 2 B=32 Headline](results/plots/final_b32_cross_arch.png)
+![Diagnosis Ladder and NCU](results/plots/final_diagnosis_ladder_ncu.png)
 
-![speedup](bench/plots/speedup.png)
-![roofline](bench/plots/roofline.png)
+## Results (`S=8192`, cold-L2)
 
-## Stage 2: Eliminating the Tile Tax & Scale-Free INT8 Kernels
+| GPU | Arch | Scenario | INT8 kernel (best) | Best FP16 baseline | INT8 vs best FP16 | Fraction of floor |
+|---|---|---|---|---|---|---|
+| RTX 2080 Ti | `sm_75` | `B=1` | 62.56 us (Triton Pack32) | FP16 SIMT 66.78 us (padded `tl.dot`: 498.60 us) | 1.07x (7.97x vs padded) | 63.9% of load-only |
+| L4 | `sm_89` | `B=32` | 2,076.1 us (`orig`) | FP16 SIMT 4,239.6 us | 2.04x | at the bus |
+| RTX PRO 5000 | `sm_120` | `B=32` | 457.3 us (`orig`) | FP16 SIMT 877.8 us | 1.92x | about 98% of bus |
+| A100 80GB PCIe | `sm_80` | `B=32` | 423.94 us (`sp=32`) | Padded TC 648.19 us (FlashInfer SIMT 685.1 us) | 1.53x (1.62x vs FlashInfer) | 83.6% of load-only |
+| H100 80GB HBM3 | `sm_90` | `B=32` | 226.18 us (`sp=8`) | FlashInfer TC 366.24 us (SDPA 418.2 us) | 1.62x | 81.8% of load-only |
+| NVIDIA B200 | `sm_100` | `B=32` | 200.10 us (`sp=8`) | SDPA 160.96 us (FlashInfer TC 169.4 us) | 0.80x (1.24x slower) | 45.5% of load-only |
+| A100 / H100 / B200 | `sm_80/90/100` | `B=1` | 40.05 / 29.35 / 35.07 us | FlashInfer or SDPA: 33.18 / 19.51 / 12.21 us | 0.83x / 0.66x / 0.35x | n/a |
 
-Using `ptxas -v --gpu-name=sm_75` (`bench/step0_compiler_diag.py`) and CUDA Graph replay (`bench/step0_timing_diag.py`, `bench/full_sweep_eval2.py`), we isolated two root causes and built unpadded Triton kernels:
+Notes:
 
-1. **Tensor Core Tile Tax & Register Spill Cliff:** Padding `G=3` query heads into `tl.dot` (`BLOCK_G=16`) wastes 81.2% of compute rows. Increasing `BLOCK_G` to 32 hits 255 regs/thread with `664 B` spill stores; `BLOCK_G=64` forces 72 regs/thread with `4,700 B` spill stores and crashes latency 8.7x (`429.81 µs -> 3,765.76 µs`).
-2. **1-Warp Unpadded SIMT (`src/simt_attn.py`):** Replacing `tl.dot` with unpadded vector dot products at `num_warps=1, BLOCK_K=16` drops registers to `168` (`0` spills), eliminates cross-warp `bar.sync` barriers, and reaches **`67.68 µs/layer`** (`495.8 GB/s` = 84.3% DRAM bus efficiency, within `0.68 µs` of the `67.0 µs` load floor).
-3. **Scale-Free Packed-INT32 Hadamard Attention (`src/scale_free_int8_attn.py`):** Applies Post-RoPE Hadamard-128 rotation (`src/hadamard_utils.py`), fuses static channel scales `s_k` into `Q` inside Stage 1, reads KV as packed `int32` words to prevent 1-byte LSU stalls, and unpacks lane-by-lane to `fp16` (`237` regs, `0` spills), reaching **`62.96 µs/layer`** (`sp=64`).
+- The L4 and RTX PRO 5000 rows use the original kernel (not re-run with prefetch). Their floor is the measured DRAM bus, not the load-only kernel. FlashInfer was not benchmarked on those two GPUs, and does not support `sm_75`.
+- FlashInfer at `B=32` reads a paged cache (`page_size=16`) while my kernel reads a contiguous one, so that comparison is not strictly like for like.
+- All times are medians of CUDA-graph replays. GPU clocks were not locked.
 
-### Verified Microbenchmark Summary (`B=1, S=8192`, CUDA Graph Replay)
+## What I found
 
-| Configuration | `bk` | `w` | `splits` | Regs | Spills | Graph Latency (µs) | Eff. BW | Speedup | Max Err vs PyTorch |
-|---|---|---|---|---|---|---|---|---|---|
-| Padded Tensor Core (`G=16`) | 32 | 4 | 32 | 202 | 0 B | 491.60 | 68.3 GB/s | 1.00x | - |
-| Unpadded SIMT FP16 | 32 | 4 | 32 | 168 | 0 B | 207.24 | 161.9 GB/s | 2.37x | `6.87e-5` |
-| Unpadded SIMT FP16 | 16 | 1 | 32 | 168 | 0 B | **67.68** | **495.8 GB/s** | **7.26x** | `6.87e-5` |
-| Scale-Free INT8 Unpacked (`fp32`) | 32 | 2 | 32 | 255 | 0 B | 129.45 | 129.6 GB/s | 3.80x | `9.77e-4` |
-| Scale-Free INT8 Pack32 Unfused | 32 | 2 | 32 | 240 | 0 B | 95.27 | 176.1 GB/s | 5.16x | `9.77e-4` |
-| Scale-Free INT8 Pack32 Fused `s_k` | 16 | 1 | 32 | 237 | 0 B | 75.12 | 223.3 GB/s | 6.54x | `9.77e-4` |
-| Scale-Free INT8 Pack32 Fused `s_k` | 16 | 1 | 64 | 237 | 0 B | **62.96** | **266.5 GB/s** | **7.81x** | `9.61e-4` |
+- Latency diagnosis. A 5-rung cost ladder and Nsight Compute showed the original CUDA kernel was waiting on global memory (`long_scoreboard` 69-71%), which capped both H100 and B200 at about 1.5 TB/s. INT8 unpacking was not the main cost.
+- The fix. Loading tile `i+1` into registers before computing tile `i` improved latency 1.34x-1.53x over the original kernel on A100, H100 and B200. It beat my `cp.async` version.
+- Quality. No-Hadamard INT8 (static per-channel K, per-token V) is +0.0007 perplexity on Wikitext-2 (131k tokens, Llama-3.2-3B), indistinguishable from FP16.
+- Where it loses. At `B=1`, Stage 2 plus the launch gap takes 27-36% of the time. On B200 at `B=32` the kernel is at 58% issue-active and the cause is not isolated yet.
+- Corrections to my own earlier conclusions are in [Section 10 of the report](docs/final_report.md#10-what-i-got-wrong-along-the-way).
 
-Across a 42-cell sweep (`B in [1..32] x S in [128..8192]`, `results/csv/eval2_full_2d_grid.csv`), speedup peaks at **`8.12x`** (`B=16, S=2048`), and at `B=32, S=8192` INT8 cuts per-layer latency from `10.99 ms` to `1.59 ms` (`6.92x`, beating SIMT FP16 at `1.86 ms`).
+## Limitations and status
 
-![Stage 2 Evolution](results/plots/stage2_evolution_waterfall.png)
-![Stage 2 2D Scaling](results/plots/stage2_2d_scaling.png)
-
-## Caveats
-- Nsight Compute (`ncu`) is blocked on this cluster (`ERR_NVGPUCTRPERM`); Stage 2 register/spill data comes from `ptxas -v --gpu-name=sm_75`.
-- Stage 2 latencies are standalone Triton microbenchmarks on synthetic `float16` tensors inside CUDA Graphs, not yet integrated into vLLM's end-to-end decoder loop.
-- Hadamard + Scale-Free INT8 numerical parity (`9.61e-4` max abs error) is verified on synthetic tensors; Wikitext-2 perplexity with Hadamard rotation on real Llama-3.2-3B weights (`10–18x` Key outlier channels) is not yet measured.
-- Stage 1 caveats (`docs/results_full.md`, vLLM scheduler overhead, Marlin gap) still apply to the vLLM grid.
-
-## Layout
-| Path | Contents |
-|---|---|
-| `src/` | Unpadded SIMT FP16 (`simt_attn.py`), Hadamard utils (`hadamard_utils.py`), Scale-Free INT8 (`scale_free_int8_attn.py`), load ceiling (`kv_loadonly.py`), outlier check (`real_kv_quant.py`) |
-| `baseline/reference_impl/` | vLLM harness (`bench_vllm.py`), HF-eager harness (`bench_decode.py`), padded split-KV baseline (`kv_attn_padded.py`) |
-| `bench/` | Stage 2 diagnostics (`step0_compiler_diag.py`, `step0_timing_diag.py`, `explore_cudagraphs.py`), full 2D sweep (`full_sweep_eval2.py`), plotting scripts |
-| `results/csv/`, `results/plots/` | Stage 2 ablation matrix, 42-point 2D grid CSVs, evolution and scaling plots |
-| `docs/` | Detailed Stage 1 (`results_full.md`) and Stage 2 (`stage2_findings.md`) documentation |
-
-## Status
 | Item | State |
 |---|---|
-| Stage 1: Calibration, vLLM FP16 vs W4A16 grid, Nsight Systems, roofline plots | Done |
-| Stage 2: Step 0 compiler/spill proof (`ptxas`), CUDA Graph diagnostics | Done |
-| Stage 2: Unpadded 1-warp SIMT FP16 & Scale-Free Packed32 INT8 Triton kernels | Done |
-| Stage 2: Step 0–4 ablation matrix & 42-point `(B, S)` 2D sweep | Done |
-| Stage 2: Wikitext-2 PPL validation with Hadamard rotation on Llama-3.2-3B | Next |
-| Stage 2/3: vLLM end-to-end integration & chunked-prefill serving study | Not started |
+| Stage 1: calibration, vLLM FP16 vs W4A16 grid, Nsight Systems, roofline | Done |
+| Stage 2: Turing compiler and spill analysis, unpadded SIMT and INT8 Triton kernels, 2D sweep | Done |
+| Cross-arch suite: A100, H100, B200 cold-L2 sweep, ladder, Nsight Compute, register prefetch | Done |
+| Quality check: Wikitext-2 perplexity (one model, context 2048) | Done |
+| Paged KV-cache adapter for vLLM's block layout | Not started |
+| End-to-end vLLM integration and serving study (chunked prefill, mixed batches) | Not started |
+| FP8 KV baseline, fused Stage 2, INT8 tensor-core MMA, ladder re-run on `reg_prefetch` | Not started |
+
+The end-to-end Turing numbers in the report are projections from kernel microbenchmarks, not measurements inside vLLM. Nsight Compute was blocked on the Turing cluster, so Turing register and spill data come from `ptxas -v`; the `ncu` results come from Modal runs on A100, H100 and B200.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `src/`, `src/cuda/` | 1-warp SIMT FP16 (`simt_attn.py`), packed-INT32 INT8 (`scale_free_int8_attn.py`), CUDA `__dp4a` and `uint4` kernels (`dp4a_kernels.cu`, `dp4a_pipelined.cu`, `ladder_kernels.cu`), load-only and outlier probes (`kv_loadonly.py`, `real_kv_quant.py`) |
+| `baseline/reference_impl/` | HF-eager (`bench_decode.py`), vLLM (`bench_vllm.py`) and padded `tl.dot` baseline (`kv_attn_padded.py`) |
+| `bench/` | Calibration and quantization (`core/`), `nsys` and `ptxas` diagnostics (`profiling/`), microbenchmarks (`benchmarks/`), sweeps (`sweeps/`, `modal_final_phase2.py`), quality and parity checks (`eval/`), plotting (`analysis/plots/`) |
+| `bench/artifacts/` | Archived Stage 1 `nsys` CSVs, 2080 Ti calibration JSONs, vLLM logs, Stage 1 plots |
+| `results/` | Turing CSVs (`csv/`), all plots (`plots/`), per-GPU cross-arch CSVs and `ncu` logs (`cross_arch/`) |
+| `docs/` | Final report, Stage 1 report, Stage 2 Turing findings |
+
+## Reproducing the results
+
+```bash
+# Turing sweeps, SASS and crossover, Wikitext-2 perplexity
+python bench/sweeps/full_sweep_eval2.py
+python bench/eval/verify_for_crossover.py
+python bench/eval/eval_wikitext2_full_ppl.py
+
+# Bit-exactness of reg_prefetch vs orig
+modal run bench/eval/check_bit_exactness.py --gpu B200
+
+# Cross-architecture cold-L2 suite and Nsight Compute (Modal)
+modal run bench/modal_final_phase2.py --gpu A100
+modal run bench/modal_final_phase2.py --gpu H100
+modal run bench/modal_final_phase2.py --gpu B200
+
+# Regenerate the summary plots
+python bench/analysis/plots/plot_final_cross_arch.py
+```
+
+Setup details are in [SETUP.md](SETUP.md).
