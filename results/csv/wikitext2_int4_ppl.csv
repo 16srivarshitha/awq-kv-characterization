@@ -1,0 +1,9 @@
+mode,description,ctx,windows,ppl,delta_vs_fp16,se_ppl
+fp16,fp16 baseline,2048,64,10.8737,+0.0000,0.0000
+no_had_kstat_vsym,no-had static k + sym tok v,2048,64,11.3521,+0.4784,0.0255
+no_had_kstat_vasym,no-had static k + asym tok v,2048,64,11.3523,+0.4787,0.0225
+had_kstat_vsym,rand-had static k + sym tok v,2048,64,13.0512,+2.1775,0.0577
+had_kstat_vasym,rand-had static k + asym tok v,2048,64,12.9463,+2.0726,0.0515
+had_q8_kstat_vasym,rand-had q8 + static k4 + asym v4 (dp4a),2048,64,12.9668,+2.0931,0.0525
+had_q8_ktok_vasym,rand-had q8 + asym tok k4 + asym v4,2048,64,11.1043,+0.2307,0.0183
+no_had_kgrp32_vasym,no-had grp32 asym k4 + asym tok v4,2048,64,10.9991,+0.1254,0.0179

@@ -1,0 +1,55 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 170 (/usr/local/bin/python)
+==PROF== Profiling "int4_dp4a_stage1_orig_kernel": 0%....50%....100% - 3 passes
+==PROF== Profiling "int4_dp4a_stage1_reg_prefetch_kernel": 0%....50%....100% - 3 passes
+==PROF== Profiling "dp4a_reg_prefetch_stage1_kernel": 0%....50%....100% - 3 passes
+==PROF== Disconnected from process 170
+[170] python@127.0.0.1
+  void int4_dp4a_stage1_orig_kernel<0>(const signed char *, const float *, const float *, const unsigned char *, const unsigned char *, const __half *, const __half *, float *, float *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 8.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    --------------------------------------------------------------- --------------- ------------
+    Metric Name                                                         Metric Unit Metric Value
+    --------------------------------------------------------------- --------------- ------------
+    dram__bytes_read.sum                                                      Mbyte       272.79
+    launch__registers_per_thread                                    register/thread          127
+    sm__issue_active.avg.pct_of_peak_sustained_active                             %        50.04
+    sm__warps_active.avg.pct_of_peak_sustained_active                             %        17.96
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct                  %        40.01
+    smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct               %         6.80
+    smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct                     %         1.62
+    smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct                 %         6.10
+    --------------------------------------------------------------- --------------- ------------
+
+  void int4_dp4a_stage1_reg_prefetch_kernel<0>(const signed char *, const float *, const float *, const unsigned char *, const unsigned char *, const __half *, const __half *, float *, float *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 8.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    --------------------------------------------------------------- --------------- ------------
+    Metric Name                                                         Metric Unit Metric Value
+    --------------------------------------------------------------- --------------- ------------
+    dram__bytes_read.sum                                                      Mbyte       272.98
+    launch__registers_per_thread                                    register/thread          119
+    sm__issue_active.avg.pct_of_peak_sustained_active                             %        66.25
+    sm__warps_active.avg.pct_of_peak_sustained_active                             %        18.66
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct                  %         6.13
+    smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct               %        16.30
+    smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct                     %         3.72
+    smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct                 %         6.36
+    --------------------------------------------------------------- --------------- ------------
+
+  dp4a_reg_prefetch_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, float *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 8.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    --------------------------------------------------------------- --------------- ------------
+    Metric Name                                                         Metric Unit Metric Value
+    --------------------------------------------------------------- --------------- ------------
+    dram__bytes_read.sum                                                      Mbyte       541.22
+    launch__registers_per_thread                                    register/thread          120
+    sm__issue_active.avg.pct_of_peak_sustained_active                             %        52.63
+    sm__warps_active.avg.pct_of_peak_sustained_active                             %        18.89
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct                  %        38.24
+    smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct               %         7.81
+    smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct                     %         2.87
+    smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct                 %         6.41
+    --------------------------------------------------------------- --------------- ------------
+
