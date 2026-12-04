@@ -1,0 +1,21 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 135 (/usr/local/bin/python)
+==PROF== Profiling "dp4a_opt2_half2_stage1_kernel": 0%....50%....100% - 3 passes
+==PROF== Disconnected from process 135
+[135] python@127.0.0.1
+  dp4a_opt2_half2_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, float *, float *, int, int, int) (8192, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 9.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    ------------------------------------------------------------ --------------- ------------
+    Metric Name                                                      Metric Unit Metric Value
+    ------------------------------------------------------------ --------------- ------------
+    dram__bytes_read.sum                                                   Mbyte       541.51
+    gpu__time_duration.sum                                                    us       256.45
+    launch__registers_per_thread                                 register/thread           90
+    sm__issue_active.avg.pct_of_peak_sustained_active                          %        38.01
+    sm__warps_active.avg.pct_of_peak_sustained_active                          %        27.12
+    smsp__inst_executed.sum                                                 inst     95987738
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct               %        60.74
+    smsp__warp_issue_stalled_wait_per_warp_active.pct                          %         9.25
+    ------------------------------------------------------------ --------------- ------------
+

@@ -1,0 +1,5 @@
+gpu,cell,s1_s2_med_us,p10_us,p90_us,s1_only_us
+NVIDIA B200,fp32_branchless,200.9,199.45,201.75,190.75
+NVIDIA B200,fp32_branched,223.3,221.8,223.68,212.19
+NVIDIA B200,half2_branchless,189.76,188.83,190.95,178.75
+NVIDIA B200,half2_branched,173.95,172.38,174.6,162.5

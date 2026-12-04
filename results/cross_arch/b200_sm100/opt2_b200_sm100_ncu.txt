@@ -1,0 +1,58 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 132 (/usr/local/bin/python)
+==PROF== Profiling "dp4a_reg_prefetch_stage1_kernel": 0%....50%....100% - 3 passes
+==PROF== Profiling "dp4a_opt2_fp32_stage1_kernel": 0%....50%....100% - 3 passes
+==PROF== Profiling "dp4a_opt2_half2_stage1_kernel": 0%....50%....100% - 3 passes
+==PROF== Disconnected from process 132
+[132] python@127.0.0.1
+  dp4a_reg_prefetch_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, float *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    --------------------------------------------------------------- --------------- ------------
+    Metric Name                                                         Metric Unit Metric Value
+    --------------------------------------------------------------- --------------- ------------
+    dram__bytes_read.sum                                                      Mbyte       541.39
+    gpu__time_duration.sum                                                       us       196.96
+    launch__registers_per_thread                                    register/thread          122
+    sm__issue_active.avg.pct_of_peak_sustained_active                             %        59.04
+    sm__warps_active.avg.pct_of_peak_sustained_active                             %        20.27
+    smsp__inst_executed.sum                                                    inst    125020160
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct                  %        26.82
+    smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct               %         2.43
+    smsp__warp_issue_stalled_wait_per_warp_active.pct                             %        15.81
+    --------------------------------------------------------------- --------------- ------------
+
+  dp4a_opt2_fp32_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, float *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    --------------------------------------------------------------- --------------- ------------
+    Metric Name                                                         Metric Unit Metric Value
+    --------------------------------------------------------------- --------------- ------------
+    dram__bytes_read.sum                                                      Mbyte       541.23
+    gpu__time_duration.sum                                                       us       217.54
+    launch__registers_per_thread                                    register/thread          121
+    sm__issue_active.avg.pct_of_peak_sustained_active                             %        41.76
+    sm__warps_active.avg.pct_of_peak_sustained_active                             %        20.49
+    smsp__inst_executed.sum                                                    inst     99153908
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct                  %        54.67
+    smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct               %         0.86
+    smsp__warp_issue_stalled_wait_per_warp_active.pct                             %        13.53
+    --------------------------------------------------------------- --------------- ------------
+
+  dp4a_opt2_half2_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, float *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    --------------------------------------------------------------- --------------- ------------
+    Metric Name                                                         Metric Unit Metric Value
+    --------------------------------------------------------------- --------------- ------------
+    dram__bytes_read.sum                                                      Mbyte       541.22
+    gpu__time_duration.sum                                                       us       199.62
+    launch__registers_per_thread                                    register/thread           95
+    sm__issue_active.avg.pct_of_peak_sustained_active                             %        41.14
+    sm__warps_active.avg.pct_of_peak_sustained_active                             %        20.65
+    smsp__inst_executed.sum                                                    inst     89964229
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct                  %        60.00
+    smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct               %         2.84
+    smsp__warp_issue_stalled_wait_per_warp_active.pct                             %        11.51
+    --------------------------------------------------------------- --------------- ------------
+
