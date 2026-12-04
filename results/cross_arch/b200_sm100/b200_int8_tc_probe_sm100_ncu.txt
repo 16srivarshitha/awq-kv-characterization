@@ -1,0 +1,86 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 161 (/usr/local/bin/python)
+/usr/local/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+==PROF== Profiling "_int8_tc_probe_stage1_kernel" - 0: 0%....50%....100% - 14 passes
+==PROF== Disconnected from process 161
+[161] python@127.0.0.1
+  _int8_tc_probe_stage1_kernel (2048, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    ------------------------------------------------------------ ----------- ------------
+    Metric Name                                                  Metric Unit Metric Value
+    ------------------------------------------------------------ ----------- ------------
+    dram__bytes_read.sum                                               Mbyte       541.70
+    gpu__time_duration.sum                                                us       142.69
+    smsp__inst_executed.sum                                             inst     78458880
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct           %         7.05
+    ------------------------------------------------------------ ----------- ------------
+
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    DRAM Frequency                  Ghz         4.00
+    SM Frequency                    Ghz         1.76
+    Elapsed Cycles                cycle       254572
+    Memory Throughput                 %        65.07
+    DRAM Throughput                   %        47.79
+    Duration                         us       142.69
+    L1/TEX Cache Throughput           %        68.27
+    L2 Cache Throughput               %        33.06
+    SM Active Cycles              cycle    240686.04
+    Compute (SM) Throughput           %        52.48
+    ----------------------- ----------- ------------
+
+    OPT   Memory is more heavily utilized than Compute: Look at the Memory Workload Analysis section to identify the L1 
+          bottleneck. Check memory replay (coalescing) metrics to make sure you're efficiently utilizing the bytes      
+          transferred. Also consider whether it is possible to do more work per memory access (kernel fusion) or        
+          whether there are values you can (re)compute.                                                                 
+
+    Section: Compute Workload Analysis
+    -------------------- ----------- ------------
+    Metric Name          Metric Unit Metric Value
+    -------------------- ----------- ------------
+    Executed Ipc Active   inst/cycle         2.20
+    Executed Ipc Elapsed  inst/cycle         2.10
+    Issue Slots Busy               %        55.06
+    Issued Ipc Active     inst/cycle         2.20
+    SM Busy                        %        55.06
+    -------------------- ----------- ------------
+
+    INF   ALU is the highest-utilized pipeline (37.0%) based on active cycles, taking into account the rates of its     
+          different instructions. It executes integer and logic operations. It is well-utilized, but should not be a    
+          bottleneck.                                                                                                   
+
+    Section: Memory Workload Analysis
+    ---------------------------- ----------- ------------
+    Metric Name                  Metric Unit Metric Value
+    ---------------------------- ----------- ------------
+    Memory Throughput                Tbyte/s         3.91
+    Mem Busy                               %        65.07
+    Max Bandwidth                          %        48.31
+    L1/TEX Hit Rate                        %         5.43
+    L2 Compression Success Rate            %            0
+    L2 Compression Ratio                   %            0
+    L2 Compression Input Sectors                   534887
+    L2 Hit Rate                            %         3.09
+    Mem Pipes Busy                         %        43.98
+    ---------------------------- ----------- ------------
+
+    Section: Instruction Statistics
+    ---------------------------------------- ----------- ------------
+    Metric Name                              Metric Unit Metric Value
+    ---------------------------------------- ----------- ------------
+    Avg. Executed Instructions Per Scheduler        inst    132531.89
+    Executed Instructions                           inst     78458880
+    Avg. Issued Instructions Per Scheduler          inst    132531.89
+    Issued Instructions                             inst     78458880
+    ---------------------------------------- ----------- ------------
+
+    OPT   Est. Speedup: 7.168%                                                                                          
+          This kernel executes 262144 fused and 6553600 non-fused FP32 instructions. By converting pairs of non-fused   
+          instructions to their fused (https://docs.nvidia.com/cuda/floating-point/#cuda-and-floating-point),           
+          higher-throughput equivalent, the achieved FP32 performance could be increased by up to 48% (relative to its  
+          current performance). Check the Source page to identify where this kernel executes FP32 instructions.         
+
