@@ -1,0 +1,17 @@
+gpu,batch,splits,kernel,median_us,p10_us,p90_us
+NVIDIA B200,1,32,unfused_reg_pref,49.83,49.71,50.04
+NVIDIA B200,1,32,fused_reg_pref,51.83,51.69,52.01
+NVIDIA B200,1,64,unfused_reg_pref,35.83,35.75,35.92
+NVIDIA B200,1,64,fused_reg_pref,33.34,33.27,33.46
+NVIDIA B200,1,128,unfused_reg_pref,36.04,35.98,36.18
+NVIDIA B200,1,128,fused_reg_pref,28.81,28.74,28.88
+NVIDIA B200,1,256,unfused_reg_pref,53.34,53.24,53.48
+NVIDIA B200,1,256,fused_reg_pref,38.17,37.96,38.64
+NVIDIA B200,1,512,unfused_reg_pref,96.7,96.14,97.03
+NVIDIA B200,1,512,fused_reg_pref,108.12,107.86,108.39
+NVIDIA B200,1,0,pytorch_sdpa_fp16,12.16,12.06,12.3
+NVIDIA B200,1,0,flashinfer_fp16,21.9,21.83,21.98
+NVIDIA B200,32,8,unfused_reg_pref,198.11,196.83,199.53
+NVIDIA B200,32,8,fused_reg_pref,219.94,218.88,221.13
+NVIDIA B200,32,32,unfused_reg_pref,199.01,198.1,199.97
+NVIDIA B200,32,32,fused_reg_pref,215.97,214.89,216.97
