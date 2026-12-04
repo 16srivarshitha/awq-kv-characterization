@@ -1,0 +1,36 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 737 (/usr/local/bin/python)
+==PROF== Profiling "dp4a_reg_prefetch_stage1_kernel": 0%....50%....100% - 1 pass
+==PROF== Profiling "dp4a_paged_reg_prefetch_stage1_kernel": 0%....50%....100% - 1 pass
+==PROF== Disconnected from process 737
+[737] python@127.0.0.1
+  dp4a_reg_prefetch_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, float *, float *, float *, int, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    ------------------------------------------------------------ --------------- ------------
+    Metric Name                                                      Metric Unit Metric Value
+    ------------------------------------------------------------ --------------- ------------
+    dram__bytes_read.sum                                                   Mbyte       541.36
+    gpu__time_duration.sum                                                    us       205.95
+    launch__registers_per_thread                                 register/thread          122
+    sm__issue_active.avg.pct_of_peak_sustained_active                          %        56.26
+    sm__warps_active.avg.pct_of_peak_sustained_active                          %        19.23
+    smsp__inst_executed.sum                                                 inst    125020160
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct               %        26.78
+    ------------------------------------------------------------ --------------- ------------
+
+  dp4a_paged_reg_prefetch_stage1_kernel(const signed char *, const float *, const signed char *, const signed char *, const __half *, const int *, const int *, float *, float *, float *, int, int) (2048, 1, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    ------------------------------------------------------------ --------------- ------------
+    Metric Name                                                      Metric Unit Metric Value
+    ------------------------------------------------------------ --------------- ------------
+    dram__bytes_read.sum                                                   Mbyte       541.44
+    gpu__time_duration.sum                                                    us       372.54
+    launch__registers_per_thread                                 register/thread          146
+    sm__issue_active.avg.pct_of_peak_sustained_active                          %        37.41
+    sm__warps_active.avg.pct_of_peak_sustained_active                          %        13.62
+    smsp__inst_executed.sum                                                 inst    126109696
+    smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct               %        48.55
+    ------------------------------------------------------------ --------------- ------------
+
