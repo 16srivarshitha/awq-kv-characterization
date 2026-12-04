@@ -1,0 +1,6 @@
+mode,description,ctx,windows,ppl,delta_vs_fp16,se_ppl
+fp16,fp16 baseline,2048,64,10.8737,+0.0000,0.0000
+fp8_e4m3_raw,fp8 e4m3 unscaled (raw kv),2048,64,10.9156,+0.0419,0.0053
+fp8_e5m2_raw,fp8 e5m2 unscaled (raw kv),2048,64,11.0322,+0.1585,0.0094
+fp8_e4m3_kstat_vtok,fp8 e4m3 static k + tok v,2048,64,10.8688,-0.0049,0.0046
+fp8_e4m3_qkv_scaled,fp8 e4m3 q+k_stat+v_tok (tc math),2048,64,10.9017,+0.0280,0.0056
