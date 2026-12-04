@@ -1,0 +1,194 @@
+==WARNING== Note: Running with unmodified GPU clocks. If not controlled otherwise, profiling results may be inconsistent.
+==PROF== Connected to process 845 (/usr/local/bin/python)
+/usr/local/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+==PROF== Profiling "_fp8_tc_fp16pv_stage1" - 0: 0%....50%....100% - 10 passes
+==PROF== Profiling "BatchPrefillWithPagedKVCacheK..." - 1: 0%....50%....100% - 10 passes
+==PROF== Profiling "PersistentVariableLengthMerge..." - 2: 0%....50%....100% - 10 passes
+==PROF== Disconnected from process 845
+[845] python@127.0.0.1
+  _fp8_tc_fp16pv_stage1 (1280, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    dram__bytes_read.sum          Mbyte       541.88
+    gpu__time_duration.sum           us       150.78
+    smsp__inst_executed.sum        inst     90780160
+    ----------------------- ----------- ------------
+
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    DRAM Frequency                  Ghz         3.99
+    SM Frequency                    Ghz         1.77
+    Elapsed Cycles                cycle       270409
+    Memory Throughput                 %        66.53
+    DRAM Throughput                   %        44.81
+    Duration                         us       150.78
+    L1/TEX Cache Throughput           %        71.86
+    L2 Cache Throughput               %        31.27
+    SM Active Cycles              cycle    248839.89
+    Compute (SM) Throughput           %        57.05
+    ----------------------- ----------- ------------
+
+    INF   Compute and Memory are well-balanced: To reduce runtime, both computation and memory traffic must be reduced. 
+          Check both the Compute Workload Analysis and Memory Workload Analysis sections.                               
+
+    Section: Memory Workload Analysis
+    ---------------------------- ----------- ------------
+    Metric Name                  Metric Unit Metric Value
+    ---------------------------- ----------- ------------
+    Memory Throughput                Tbyte/s         3.67
+    Mem Busy                               %        66.53
+    Max Bandwidth                          %        51.30
+    L1/TEX Hit Rate                        %         5.47
+    L2 Compression Success Rate            %            0
+    L2 Compression Ratio                   %            0
+    L2 Compression Input Sectors                   334791
+    L2 Hit Rate                            %         3.49
+    Mem Pipes Busy                         %        45.56
+    ---------------------------- ----------- ------------
+
+    Section: Instruction Statistics
+    ---------------------------------------- ----------- ------------
+    Metric Name                              Metric Unit Metric Value
+    ---------------------------------------- ----------- ------------
+    Avg. Executed Instructions Per Scheduler        inst    153344.86
+    Executed Instructions                           inst     90780160
+    Avg. Issued Instructions Per Scheduler          inst    153344.86
+    Issued Instructions                             inst     90780160
+    ---------------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 48.44%                                                                                    
+          This kernel executes 266240 fused and 8253440 non-fused FP32 instructions. By converting pairs of non-fused   
+          instructions to their fused (https://docs.nvidia.com/cuda/floating-point/#cuda-and-floating-point),           
+          higher-throughput equivalent, the achieved FP32 performance could be increased by up to 48% (relative to its  
+          current performance). Check the Source page to identify where this kernel executes FP32 instructions.         
+
+  void flashinfer::BatchPrefillWithPagedKVCacheKernel<1, flashinfer::KernelTraits<0, 16, 1, 4, 8, 8, 1, 4, 0, __half, __nv_fp8_e4m3, __half, float, int, flashinfer::DefaultAttention<0, 0, 0, 0>, 1, 0, 0>, PagedParams>(T3) (37, 1, 8)x(32, 1, 4), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    dram__bytes_read.sum          Mbyte       537.25
+    gpu__time_duration.sum           us       151.42
+    smsp__inst_executed.sum        inst     63731232
+    ----------------------- ----------- ------------
+
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    DRAM Frequency                  Ghz         3.99
+    SM Frequency                    Ghz         1.79
+    Elapsed Cycles                cycle       273701
+    Memory Throughput                 %        43.73
+    DRAM Throughput                   %        43.67
+    Duration                         us       151.42
+    L1/TEX Cache Throughput           %        50.46
+    L2 Cache Throughput               %        31.35
+    SM Active Cycles              cycle    234571.01
+    Compute (SM) Throughput           %        39.77
+    ----------------------- ----------- ------------
+
+    OPT   This workload exhibits low compute throughput and memory bandwidth utilization relative to the peak           
+          performance of this device. Achieved compute throughput and/or memory bandwidth below 60.0% of peak           
+          typically indicate latency issues. Look at Scheduler Statistics and Warp State Statistics for potential       
+          reasons.                                                                                                      
+
+    Section: Memory Workload Analysis
+    ---------------------------- ----------- ------------
+    Metric Name                  Metric Unit Metric Value
+    ---------------------------- ----------- ------------
+    Memory Throughput                Tbyte/s         3.57
+    Mem Busy                               %        43.73
+    Max Bandwidth                          %        43.67
+    L1/TEX Hit Rate                        %         3.11
+    L2 Compression Success Rate            %            0
+    L2 Compression Ratio                   %            0
+    L2 Compression Input Sectors                     8822
+    L2 Hit Rate                            %         0.15
+    Mem Pipes Busy                         %        34.78
+    ---------------------------- ----------- ------------
+
+    Section: Instruction Statistics
+    ---------------------------------------- ----------- ------------
+    Metric Name                              Metric Unit Metric Value
+    ---------------------------------------- ----------- ------------
+    Avg. Executed Instructions Per Scheduler        inst    107654.11
+    Executed Instructions                           inst     63731232
+    Avg. Issued Instructions Per Scheduler          inst    107654.11
+    Issued Instructions                             inst     63731232
+    ---------------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 32.53%                                                                                    
+          This kernel executes 1318912 fused and 2456832 non-fused FP32 instructions. By converting pairs of non-fused  
+          instructions to their fused (https://docs.nvidia.com/cuda/floating-point/#cuda-and-floating-point),           
+          higher-throughput equivalent, the achieved FP32 performance could be increased by up to 33% (relative to its  
+          current performance). Check the Source page to identify where this kernel executes FP32 instructions.         
+    ----- --------------------------------------------------------------------------------------------------------------
+    OPT   Est. Local Speedup: 50%                                                                                       
+          This kernel executes 0 fused and 1024 non-fused FP64 instructions. By converting pairs of non-fused           
+          instructions to their fused (https://docs.nvidia.com/cuda/floating-point/#cuda-and-floating-point),           
+          higher-throughput equivalent, the achieved FP64 performance could be increased by up to 50% (relative to its  
+          current performance). Check the Source page to identify where this kernel executes FP64 instructions.         
+
+  void flashinfer::PersistentVariableLengthMergeStatesKernel<8, 16, 8, 4, __half, __half, int>(T5 *, float *, T7 *, T6 *, float *, unsigned int, unsigned int *, unsigned int) (888, 1, 1)x(16, 8, 1), Context 1, Stream 7, Device 0, CC 10.0
+    Warning: Data collection happened without fixed GPU frequencies. Profiling results may be inconsistent.
+    Section: Command line profiler metrics
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    dram__bytes_read.sum          Kbyte       216.06
+    gpu__time_duration.sum           us         5.92
+    smsp__inst_executed.sum        inst       288192
+    ----------------------- ----------- ------------
+
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    DRAM Frequency                  Ghz         3.99
+    SM Frequency                    Ghz         1.96
+    Elapsed Cycles                cycle        11610
+    Memory Throughput                 %         2.68
+    DRAM Throughput                   %         0.45
+    Duration                         us         5.92
+    L1/TEX Cache Throughput           %         6.74
+    L2 Cache Throughput               %         0.60
+    SM Active Cycles              cycle      4789.24
+    Compute (SM) Throughput           %         4.11
+    ----------------------- ----------- ------------
+
+    OPT   This kernel grid is too small to fill the available resources on this device, resulting in only 0.5 full      
+          waves across all SMs. Look at Launch Statistics for more details.                                             
+
+    Section: Memory Workload Analysis
+    ---------------------------- ----------- ------------
+    Metric Name                  Metric Unit Metric Value
+    ---------------------------- ----------- ------------
+    Memory Throughput                Gbyte/s        36.50
+    Mem Busy                               %         2.68
+    Max Bandwidth                          %         1.58
+    L1/TEX Hit Rate                        %        77.79
+    L2 Compression Success Rate            %            0
+    L2 Compression Ratio                   %            0
+    L2 Compression Input Sectors                     6406
+    L2 Hit Rate                            %        18.43
+    Mem Pipes Busy                         %         4.11
+    ---------------------------- ----------- ------------
+
+    Section: Instruction Statistics
+    ---------------------------------------- ----------- ------------
+    Metric Name                              Metric Unit Metric Value
+    ---------------------------------------- ----------- ------------
+    Avg. Executed Instructions Per Scheduler        inst       486.81
+    Executed Instructions                           inst       288192
+    Avg. Issued Instructions Per Scheduler          inst       486.81
+    Issued Instructions                             inst       288192
+    ---------------------------------------- ----------- ------------
+
