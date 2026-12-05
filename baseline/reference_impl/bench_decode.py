@@ -4,7 +4,7 @@ import numpy as np
 import torch, transformers
 from transformers import AutoConfig, AutoModelForCausalLM, DynamicCache
 from torch.profiler import profile, ProfilerActivity
-from common import gpu_tag, check_arch, smi, driver_version
+from bench.core.common import gpu_tag, check_arch, smi, driver_version
 
 PRESETS = {
     "ada": dict(batch=[1, 2, 4, 8, 16, 32, 64], ctx=[128, 512, 1024, 2048, 4096, 8192]),

@@ -1,7 +1,49 @@
 #include <cuda_runtime.h>
 #include <cuda_fp16.h>
+#include <cuda_bf16.h>
 #include <cstdint>
 #include <cmath>
+
+__device__ __forceinline__ float to_float(__half x) { return __half2float(x); }
+__device__ __forceinline__ float to_float(__nv_bfloat16 x) { return __bfloat162float(x); }
+
+template <typename scalar_t>
+__device__ __forceinline__ void load4_as_float(const scalar_t* ptr, float& f0, float& f1, float& f2, float& f3);
+
+template <>
+__device__ __forceinline__ void load4_as_float<__half>(const __half* ptr, float& f0, float& f1, float& f2, float& f3) {
+    half2 h01 = *reinterpret_cast<const half2*>(ptr);
+    half2 h23 = *reinterpret_cast<const half2*>(ptr + 2);
+    f0 = __half2float(h01.x);
+    f1 = __half2float(h01.y);
+    f2 = __half2float(h23.x);
+    f3 = __half2float(h23.y);
+}
+
+template <>
+__device__ __forceinline__ void load4_as_float<__nv_bfloat16>(const __nv_bfloat16* ptr, float& f0, float& f1, float& f2, float& f3) {
+    __nv_bfloat162 b01 = *reinterpret_cast<const __nv_bfloat162*>(ptr);
+    __nv_bfloat162 b23 = *reinterpret_cast<const __nv_bfloat162*>(ptr + 2);
+    f0 = __bfloat162float(b01.x);
+    f1 = __bfloat162float(b01.y);
+    f2 = __bfloat162float(b23.x);
+    f3 = __bfloat162float(b23.y);
+}
+
+template <typename scalar_t>
+__device__ __forceinline__ void store4_from_float(scalar_t* ptr, float f0, float f1, float f2, float f3);
+
+template <>
+__device__ __forceinline__ void store4_from_float<__half>(__half* ptr, float f0, float f1, float f2, float f3) {
+    *reinterpret_cast<half2*>(ptr) = __floats2half2_rn(f0, f1);
+    *reinterpret_cast<half2*>(ptr + 2) = __floats2half2_rn(f2, f3);
+}
+
+template <>
+__device__ __forceinline__ void store4_from_float<__nv_bfloat16>(__nv_bfloat16* ptr, float f0, float f1, float f2, float f3) {
+    *reinterpret_cast<__nv_bfloat162*>(ptr) = __floats2bfloat162_rn(f0, f1);
+    *reinterpret_cast<__nv_bfloat162*>(ptr + 2) = __floats2bfloat162_rn(f2, f3);
+}
 
 __device__ __forceinline__ void unpack_s8x4_pg(uint32_t w, float &v0, float &v1, float &v2, float &v3) {
     v0 = (float)((int8_t)(w & 0xFF));
@@ -10,19 +52,152 @@ __device__ __forceinline__ void unpack_s8x4_pg(uint32_t w, float &v0, float &v1,
     v3 = (float)((int8_t)((w >> 24) & 0xFF));
 }
 
-// paged int8 dp4a reg-prefetch stage 1 (page_size = 16, hoisted block_table prefetch)
-__global__ void dp4a_paged_reg_prefetch_stage1_kernel(
+__device__ __forceinline__ int32_t pack_s8x4_pg(int8_t b0, int8_t b1, int8_t b2, int8_t b3) {
+    uint32_t u0 = (uint8_t)b0;
+    uint32_t u1 = ((uint32_t)(uint8_t)b1) << 8;
+    uint32_t u2 = ((uint32_t)(uint8_t)b2) << 16;
+    uint32_t u3 = ((uint32_t)(uint8_t)b3) << 24;
+    return (int32_t)(u0 | u1 | u2 | u3);
+}
+
+// Quantize FP16/BF16 K/V tokens into paged INT8 caches via vLLM slot_mapping
+template <typename scalar_t>
+__global__ void quantize_and_write_paged_kv_kernel(
+    const scalar_t* __restrict__ key,        // [num_tokens, 8, 128]
+    const scalar_t* __restrict__ value,      // [num_tokens, 8, 128]
+    const float* __restrict__ s_k,           // [8, 128]
+    const int64_t* __restrict__ slot_mapping,// [num_tokens]
+    int8_t* __restrict__ k_cache,            // [num_blocks, 16, 8, 128], stride(0)=blk_kv_stride
+    int8_t* __restrict__ v_cache,            // [num_blocks, 16, 8, 128], stride(0)=blk_kv_stride
+    float* __restrict__ sv_cache,            // [num_blocks, 16, 8],      stride(0)=blk_sv_stride
+    int64_t key_stride_tok,
+    int64_t key_stride_h,
+    int64_t val_stride_tok,
+    int64_t val_stride_h,
+    int64_t blk_kv_stride,
+    int64_t blk_sv_stride
+) {
+    int pid = blockIdx.x;
+    int tok = pid >> 3;
+    int h_kv = pid & 7;
+    int lane = threadIdx.x; // 0..31, 4 channels each
+
+    int64_t slot = slot_mapping[tok];
+    if (slot < 0) return;
+
+    int64_t blk_id = slot >> 4;
+    int64_t off_in_blk = slot & 15;
+
+    auto q_s8 = [](float x, float inv_s) -> int8_t {
+        float r = rintf(x * inv_s);
+        r = fminf(fmaxf(r, -128.0f), 127.0f);
+        return (int8_t)((int)r);
+    };
+
+    // 1. K with static per-channel scale s_k
+    const scalar_t* k_ptr = key + (int64_t)tok * key_stride_tok + (int64_t)h_kv * key_stride_h + lane * 4;
+    float kf0, kf1, kf2, kf3;
+    load4_as_float(k_ptr, kf0, kf1, kf2, kf3);
+    float4 sk4 = *reinterpret_cast<const float4*>(s_k + h_kv * 128 + lane * 4);
+
+    int32_t k_packed = pack_s8x4_pg(
+        q_s8(kf0, 1.0f / sk4.x),
+        q_s8(kf1, 1.0f / sk4.y),
+        q_s8(kf2, 1.0f / sk4.z),
+        q_s8(kf3, 1.0f / sk4.w)
+    );
+
+    int64_t cache_off = blk_id * blk_kv_stride + off_in_blk * (8 * 128) + h_kv * 128 + lane * 4;
+    *reinterpret_cast<int32_t*>(k_cache + cache_off) = k_packed;
+
+    // 2. V with dynamic per-token-head scale sv (float32)
+    const scalar_t* v_ptr = value + (int64_t)tok * val_stride_tok + (int64_t)h_kv * val_stride_h + lane * 4;
+    float vf0, vf1, vf2, vf3;
+    load4_as_float(v_ptr, vf0, vf1, vf2, vf3);
+
+    float vmax = fmaxf(fmaxf(fabsf(vf0), fabsf(vf1)), fmaxf(fabsf(vf2), fabsf(vf3)));
+    #pragma unroll
+    for (int off = 16; off >= 1; off >>= 1) {
+        vmax = fmaxf(vmax, __shfl_xor_sync(0xffffffff, vmax, off));
+    }
+    float sv = fmaxf(vmax, 1e-8f) / 127.0f;
+    float inv_sv = 1.0f / sv;
+
+    int32_t v_packed = pack_s8x4_pg(
+        q_s8(vf0, inv_sv), q_s8(vf1, inv_sv), q_s8(vf2, inv_sv), q_s8(vf3, inv_sv)
+    );
+    *reinterpret_cast<int32_t*>(v_cache + cache_off) = v_packed;
+
+    if (lane == 0) {
+        sv_cache[blk_id * blk_sv_stride + off_in_blk * 8 + h_kv] = sv;
+    }
+}
+
+// Strided Q prescale supporting non-contiguous QKV-split slices
+template <typename scalar_t>
+__global__ void q_prescale_paged_dp4a_kernel(
+    const scalar_t* __restrict__ q_in,
+    const float* __restrict__ s_k,
+    int32_t* __restrict__ q_int32,
+    float* __restrict__ q_scale,
+    int64_t q_stride_tok,
+    int64_t q_stride_h,
+    float sm_scale
+) {
+    int pid = blockIdx.x;
+    int lane = threadIdx.x;
+    int hq = pid % 24;
+    int b = pid / 24;
+    int h_kv = hq / 3;
+    int g = hq % 3;
+
+    const scalar_t* q_ptr = q_in + (int64_t)b * q_stride_tok + (int64_t)hq * q_stride_h + lane * 4;
+    float qf0, qf1, qf2, qf3;
+    load4_as_float(q_ptr, qf0, qf1, qf2, qf3);
+    float4 sk4 = *reinterpret_cast<const float4*>(s_k + h_kv * 128 + lane * 4);
+
+    float qt0 = qf0 * sk4.x;
+    float qt1 = qf1 * sk4.y;
+    float qt2 = qf2 * sk4.z;
+    float qt3 = qf3 * sk4.w;
+
+    float local_max = fmaxf(fmaxf(fabsf(qt0), fabsf(qt1)), fmaxf(fabsf(qt2), fabsf(qt3)));
+    #pragma unroll
+    for (int offset = 16; offset >= 1; offset >>= 1) {
+        local_max = fmaxf(local_max, __shfl_xor_sync(0xffffffff, local_max, offset));
+    }
+
+    float scale = fmaxf(local_max, 1e-8f) / 127.0f;
+    float inv_scale = 1.0f / scale;
+
+    auto quant_s8 = [&](float x) -> int8_t {
+        float r = rintf(x * inv_scale);
+        r = fminf(fmaxf(r, -128.0f), 127.0f);
+        return (int8_t)((int)r);
+    };
+
+    int32_t packed = pack_s8x4_pg(quant_s8(qt0), quant_s8(qt1), quant_s8(qt2), quant_s8(qt3));
+    q_int32[((int64_t)(b * 8 + h_kv) * 3 + g) * 32 + lane] = packed;
+    if (lane == 0) {
+        q_scale[(int64_t)(b * 8 + h_kv) * 3 + g] = scale * sm_scale;
+    }
+}
+
+// Paged INT8 dp4a reg-prefetch Stage 1 (page_size = 16, launch_bounds keeps <= 128 regs)
+__global__ __launch_bounds__(32, 16) void dp4a_paged_reg_prefetch_stage1_kernel(
     const int8_t* __restrict__ q_int8,
     const float* __restrict__ q_scale,
-    const int8_t* __restrict__ k_cache,     // [num_blocks, 16, 8, 128]
-    const int8_t* __restrict__ v_cache,     // [num_blocks, 16, 8, 128]
-    const __half* __restrict__ sv_cache,    // [num_blocks, 16, 8]
-    const int32_t* __restrict__ block_table,// [b, max_num_blocks]
+    const int8_t* __restrict__ k_cache,     // [num_blocks, 16, 8, 128], stride(0)=blk_kv_stride
+    const int8_t* __restrict__ v_cache,     // [num_blocks, 16, 8, 128], stride(0)=blk_kv_stride
+    const float* __restrict__ sv_cache,     // [num_blocks, 16, 8],      stride(0)=blk_sv_stride
+    const int32_t* __restrict__ block_table,// [b, bt_stride]
     const int32_t* __restrict__ seq_lens,   // [b]
     float* __restrict__ mid_out,
     float* __restrict__ mid_lse,
     float* __restrict__ mid_sum,
-    int bt_stride,
+    int64_t blk_kv_stride,
+    int64_t blk_sv_stride,
+    int64_t bt_stride,
     int num_splits
 ) {
     int pid = blockIdx.x;
@@ -36,7 +211,6 @@ __global__ void dp4a_paged_reg_prefetch_stage1_kernel(
     int d_lane = lane & 7;
 
     int seq_len = seq_lens[b];
-    // align split_tokens to 16 so 4-token tiles never straddle a 16-token page
     int split_tokens = (((seq_len + num_splits - 1) / num_splits) + 15) & ~15;
     int tok_start = split_idx * split_tokens;
     int tok_end = min(tok_start + split_tokens, seq_len);
@@ -70,13 +244,11 @@ __global__ void dp4a_paged_reg_prefetch_stage1_kernel(
     float l0 = 0.0f, l1 = 0.0f, l2 = 0.0f;
     float acc0[16] = {0.0f}, acc1[16] = {0.0f}, acc2[16] = {0.0f};
 
-    constexpr int64_t BLK_KV_STRIDE = 16 * 8 * 128;
     constexpr int64_t TOK_KV_STRIDE = 8 * 128;
-    constexpr int64_t BLK_SV_STRIDE = 16 * 8;
 
     const int8_t* k_base = k_cache + h_kv * 128 + d_lane * 16;
     const int8_t* v_base = v_cache + h_kv * 128 + d_lane * 16;
-    const __half* sv_base = sv_cache + h_kv;
+    const float* sv_base = sv_cache + h_kv;
     const int32_t* bt_row = block_table + (int64_t)b * bt_stride;
 
     int page_idx = tok_start >> 4;
@@ -87,15 +259,14 @@ __global__ void dp4a_paged_reg_prefetch_stage1_kernel(
     uint4 cur_k = {0, 0, 0, 0}, cur_v = {0, 0, 0, 0};
     float cur_sv = 0.0f;
     if (cur_valid) {
-        int64_t kv_off = (int64_t)cur_blk * BLK_KV_STRIDE + (int64_t)tok_lane * TOK_KV_STRIDE;
-        int64_t sv_off = (int64_t)cur_blk * BLK_SV_STRIDE + (int64_t)tok_lane * 8;
+        int64_t kv_off = (int64_t)cur_blk * blk_kv_stride + (int64_t)tok_lane * TOK_KV_STRIDE;
+        int64_t sv_off = (int64_t)cur_blk * blk_sv_stride + (int64_t)tok_lane * 8;
         cur_k = *reinterpret_cast<const uint4*>(k_base + kv_off);
         cur_v = *reinterpret_cast<const uint4*>(v_base + kv_off);
-        cur_sv = __half2float(sv_base[sv_off]);
+        cur_sv = sv_base[sv_off];
     }
 
     for (int p_tok = tok_start; p_tok < tok_end; p_tok += 16, ++page_idx) {
-        // prefetch block index two pages ahead so block_table latency never stalls kv loads
         int32_t nxt2_blk = ((p_tok + 32) < tok_end) ? bt_row[page_idx + 2] : 0;
 
         #pragma unroll
@@ -108,11 +279,11 @@ __global__ void dp4a_paged_reg_prefetch_stage1_kernel(
             uint4 nxt_k = {0, 0, 0, 0}, nxt_v = {0, 0, 0, 0};
             float nxt_sv = 0.0f;
             if (next_valid) {
-                int64_t n_kv_off = (int64_t)next_blk * BLK_KV_STRIDE + (int64_t)next_in_blk * TOK_KV_STRIDE;
-                int64_t n_sv_off = (int64_t)next_blk * BLK_SV_STRIDE + (int64_t)next_in_blk * 8;
+                int64_t n_kv_off = (int64_t)next_blk * blk_kv_stride + (int64_t)next_in_blk * TOK_KV_STRIDE;
+                int64_t n_sv_off = (int64_t)next_blk * blk_sv_stride + (int64_t)next_in_blk * 8;
                 nxt_k = *reinterpret_cast<const uint4*>(k_base + n_kv_off);
                 nxt_v = *reinterpret_cast<const uint4*>(v_base + n_kv_off);
-                nxt_sv = __half2float(sv_base[n_sv_off]);
+                nxt_sv = sv_base[n_sv_off];
             }
 
             int d0 = __dp4a((int)cur_k.x, (int)q0.x, 0); d0 = __dp4a((int)cur_k.y, (int)q0.y, d0);
@@ -200,16 +371,133 @@ __global__ void dp4a_paged_reg_prefetch_stage1_kernel(
     }
 }
 
+template <typename scalar_t>
+__global__ void dp4a_paged_stage2_kernel(
+    const float* __restrict__ mid_out,
+    const float* __restrict__ mid_lse,
+    const float* __restrict__ mid_sum,
+    scalar_t* __restrict__ final_out,
+    int64_t out_stride_tok,
+    int64_t out_stride_h,
+    int num_splits
+) {
+    int pid = blockIdx.x;
+    int lane = threadIdx.x;
+    int hq = pid % 24;
+    int b = pid / 24;
+    int h_kv = hq / 3;
+    int g = hq % 3;
+
+    float m_acc = -1e20f;
+    float l_acc = 0.0f;
+    float4 o_acc = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
+
+    for (int s = 0; s < num_splits; ++s) {
+        int64_t stat_idx = ((int64_t)(b * 8 + h_kv) * num_splits + s) * 3 + g;
+        float ms = mid_lse[stat_idx];
+        float ls = mid_sum[stat_idx];
+        float4 os = *reinterpret_cast<const float4*>(mid_out + stat_idx * 128 + lane * 4);
+
+        float mn = fmaxf(m_acc, ms);
+        float alpha = __expf(m_acc - mn);
+        float beta = __expf(ms - mn);
+
+        l_acc = l_acc * alpha + ls * beta;
+        o_acc.x = o_acc.x * alpha + os.x * beta;
+        o_acc.y = o_acc.y * alpha + os.y * beta;
+        o_acc.z = o_acc.z * alpha + os.z * beta;
+        o_acc.w = o_acc.w * alpha + os.w * beta;
+        m_acc = mn;
+    }
+
+    float inv_l = 1.0f / fmaxf(l_acc, 1e-20f);
+    scalar_t* out_ptr = final_out + (int64_t)b * out_stride_tok + (int64_t)hq * out_stride_h + lane * 4;
+    store4_from_float(out_ptr, o_acc.x * inv_l, o_acc.y * inv_l, o_acc.z * inv_l, o_acc.w * inv_l);
+}
+
+extern "C" void launch_quant_write_paged_kv_raw(
+    const void* key, const void* value, const float* s_k, const int64_t* slot_mapping,
+    int8_t* k_cache, int8_t* v_cache, float* sv_cache,
+    int num_tokens, int64_t key_stride_tok, int64_t key_stride_h,
+    int64_t val_stride_tok, int64_t val_stride_h,
+    int64_t blk_kv_stride, int64_t blk_sv_stride,
+    bool is_bf16, cudaStream_t stream
+) {
+    if (num_tokens <= 0) return;
+    if (is_bf16) {
+        quantize_and_write_paged_kv_kernel<__nv_bfloat16><<<num_tokens * 8, 32, 0, stream>>>(
+            reinterpret_cast<const __nv_bfloat16*>(key),
+            reinterpret_cast<const __nv_bfloat16*>(value),
+            s_k, slot_mapping, k_cache, v_cache, sv_cache,
+            key_stride_tok, key_stride_h, val_stride_tok, val_stride_h,
+            blk_kv_stride, blk_sv_stride
+        );
+    } else {
+        quantize_and_write_paged_kv_kernel<__half><<<num_tokens * 8, 32, 0, stream>>>(
+            reinterpret_cast<const __half*>(key),
+            reinterpret_cast<const __half*>(value),
+            s_k, slot_mapping, k_cache, v_cache, sv_cache,
+            key_stride_tok, key_stride_h, val_stride_tok, val_stride_h,
+            blk_kv_stride, blk_sv_stride
+        );
+    }
+}
+
 extern "C" void launch_dp4a_paged_raw(
     const int8_t* q_int8, const float* q_scale,
-    const int8_t* k_cache, const int8_t* v_cache, const void* sv_cache,
+    const int8_t* k_cache, const int8_t* v_cache, const float* sv_cache,
     const int32_t* block_table, const int32_t* seq_lens,
     float* mid_out, float* mid_lse, float* mid_sum,
-    int b, int bt_stride, int num_splits, cudaStream_t stream
+    int b, int64_t blk_kv_stride, int64_t blk_sv_stride, int64_t bt_stride,
+    int num_splits, cudaStream_t stream
 ) {
     int grid = b * 8 * num_splits;
     dp4a_paged_reg_prefetch_stage1_kernel<<<grid, 32, 0, stream>>>(
-        q_int8, q_scale, k_cache, v_cache, reinterpret_cast<const __half*>(sv_cache),
-        block_table, seq_lens, mid_out, mid_lse, mid_sum, bt_stride, num_splits
+        q_int8, q_scale, k_cache, v_cache, sv_cache,
+        block_table, seq_lens, mid_out, mid_lse, mid_sum,
+        blk_kv_stride, blk_sv_stride, bt_stride, num_splits
     );
+}
+
+extern "C" void launch_dp4a_paged_decode_raw(
+    const void* q_in, const float* s_k,
+    const int8_t* k_cache, const int8_t* v_cache, const float* sv_cache,
+    const int32_t* block_table, const int32_t* seq_lens,
+    int8_t* q_int8_buf, float* q_scale_buf,
+    float* mid_out, float* mid_lse, float* mid_sum, void* final_out,
+    int b, int64_t blk_kv_stride, int64_t blk_sv_stride, int64_t bt_stride, int num_splits,
+    int64_t q_stride_tok, int64_t q_stride_h,
+    int64_t out_stride_tok, int64_t out_stride_h,
+    float sm_scale, bool is_bf16, cudaStream_t stream
+) {
+    if (b <= 0) return;
+    if (is_bf16) {
+        q_prescale_paged_dp4a_kernel<__nv_bfloat16><<<b * 24, 32, 0, stream>>>(
+            reinterpret_cast<const __nv_bfloat16*>(q_in), s_k,
+            reinterpret_cast<int32_t*>(q_int8_buf), q_scale_buf,
+            q_stride_tok, q_stride_h, sm_scale
+        );
+    } else {
+        q_prescale_paged_dp4a_kernel<__half><<<b * 24, 32, 0, stream>>>(
+            reinterpret_cast<const __half*>(q_in), s_k,
+            reinterpret_cast<int32_t*>(q_int8_buf), q_scale_buf,
+            q_stride_tok, q_stride_h, sm_scale
+        );
+    }
+    dp4a_paged_reg_prefetch_stage1_kernel<<<b * 8 * num_splits, 32, 0, stream>>>(
+        q_int8_buf, q_scale_buf, k_cache, v_cache, sv_cache,
+        block_table, seq_lens, mid_out, mid_lse, mid_sum,
+        blk_kv_stride, blk_sv_stride, bt_stride, num_splits
+    );
+    if (is_bf16) {
+        dp4a_paged_stage2_kernel<__nv_bfloat16><<<b * 24, 32, 0, stream>>>(
+            mid_out, mid_lse, mid_sum, reinterpret_cast<__nv_bfloat16*>(final_out),
+            out_stride_tok, out_stride_h, num_splits
+        );
+    } else {
+        dp4a_paged_stage2_kernel<__half><<<b * 24, 32, 0, stream>>>(
+            mid_out, mid_lse, mid_sum, reinterpret_cast<__half*>(final_out),
+            out_stride_tok, out_stride_h, num_splits
+        );
+    }
 }

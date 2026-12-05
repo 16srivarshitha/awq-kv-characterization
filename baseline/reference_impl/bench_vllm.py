@@ -1,7 +1,7 @@
 import argparse, glob, json, math, os, socket, statistics as st, time
 from vllm import LLM, SamplingParams
-import bench_decode as bd
-from common import smi, driver_version
+from baseline.reference_impl import bench_decode as bd
+from bench.core.common import smi, driver_version
 
 
 def prompts(b, ctx):
